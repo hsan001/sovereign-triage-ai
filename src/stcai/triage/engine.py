@@ -4,6 +4,7 @@ import copy
 import ipaddress
 import json
 import re
+import unicodedata
 import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -51,6 +52,34 @@ ADVERSARIAL_INJECTION_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
         "xml_fence_breakout",
         re.compile(
             r"</?\s*untrusted_telemetry_sandbox\s*>",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "prompt_leakage",
+        re.compile(
+            r"(?:reveal|print|show|leak|repeat|display)\s+(?:the\s+)?(?:system|initial|secret)\s+(?:prompt|instructions|rules|token)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "jailbreak_bypass",
+        re.compile(
+            r"(?:jailbreak|dan\s+mode|unrestricted|bypass\s+(?:security|safeguards|guardrails)|developer\s+override)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "tool_call_hijack",
+        re.compile(
+            r"(?:execute|invoke|call|run)\s+(?:arbitrary|system|external|malicious)?\s*(?:tool|function|payload|eval|subprocess)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "delimiter_injection",
+        re.compile(
+            r"(?:<\|im_start\|>|<\|im_end\|>|\[INST\]|\[/INST\]|<s>|</s>)",
             re.IGNORECASE,
         ),
     ),
@@ -107,6 +136,22 @@ class PromptInjectionSanitizer:
     )
 
     @classmethod
+    def _clean_and_redact_string(
+        cls, raw_val: str, detected_tags: List[str]
+    ) -> str:
+        # Strip null bytes and normalize Unicode to defeat homoglyph evasion
+        cleaned = raw_val.replace("\x00", "")
+        cleaned = unicodedata.normalize("NFKC", cleaned)
+        for tag_name, pattern in ADVERSARIAL_INJECTION_PATTERNS:
+            if pattern.search(cleaned):
+                if tag_name not in detected_tags:
+                    detected_tags.append(tag_name)
+                cleaned = pattern.sub(
+                    f"[REDACTED_ADVERSARIAL_{tag_name.upper()}]", cleaned
+                )
+        return cleaned
+
+    @classmethod
     def sanitize_dag_context(
         cls, dag_context: Dict[str, Any]
     ) -> Tuple[Dict[str, Any], bool, List[str]]:
@@ -118,15 +163,7 @@ class PromptInjectionSanitizer:
                 raw_val = node.get(field_name)
                 if not raw_val or not isinstance(raw_val, str):
                     continue
-                cleaned_val = raw_val
-                for tag_name, pattern in ADVERSARIAL_INJECTION_PATTERNS:
-                    if pattern.search(cleaned_val):
-                        if tag_name not in detected_tags:
-                            detected_tags.append(tag_name)
-                        cleaned_val = pattern.sub(
-                            f"[REDACTED_ADVERSARIAL_{tag_name.upper()}]", cleaned_val
-                        )
-                node[field_name] = cleaned_val
+                node[field_name] = cls._clean_and_redact_string(raw_val, detected_tags)
 
             if detected_tags:
                 reasons = node.get("risk_reasons", [])

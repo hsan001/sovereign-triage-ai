@@ -1,0 +1,25 @@
+{
+  "benchmark_timestamp_utc": "2026-11-14T21:56:04.483840+00:00",
+  "workload": {
+    "total_events": 10000,
+    "event_type": "Sysmon Process Lineage & PID Reuse Fuzzing"
+  },
+  "performance": {
+    "total_ingestion_time_ms": 641.11,
+    "throughput_events_per_sec": 15597.95,
+    "latency_p50_ms": 0.0527,
+    "latency_p95_ms": 0.0646,
+    "latency_p99_ms": 0.0996,
+    "pruning_latency_ms": 26.24
+  },
+  "memory": {
+    "current_memory_mb": 15.77,
+    "peak_memory_mb": 15.77
+  },
+  "graph_integrity": {
+    "is_directed_acyclic_graph": true,
+    "retained_nodes": 0,
+    "retained_edges": 0,
+    "cycles_detected_and_neutralized": 39
+  }
+}

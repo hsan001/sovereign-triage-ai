@@ -1,4 +1,4 @@
-name: S-TCAI Sovereign CI & DESC ISR Compliance Suite
+name: S-TCAI Sovereign CI & Security Gate
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  test-and-verify:
+  test-and-audit:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -18,12 +18,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Package & Dependencies
+      - name: Install Package & Security Tools
         run: |
           python -m pip install --upgrade pip
           pip install -e .
+          pip install ruff flake8 bandit
 
-      - name: Run 44-Test Pytest Suite Across All 5 Modules & CLI
+      - name: Lint with Ruff & Flake8
+        run: |
+          ruff check src/
+          flake8 src/ --max-line-length=120 --ignore=E203,W503
+
+      - name: SAST Security Audit with Bandit
+        run: |
+          bandit -r src/ -ll -ii
+
+      - name: Run Full Pytest Regression & Scale Suite
         run: pytest -v
 
       - name: Verify CLI Evidence Generation
