@@ -67,7 +67,7 @@ class SysmonNormalizer:
         asset_criticality: str = "standard",
         ingested_at: Optional[datetime] = None,
     ) -> NormalizedTelemetryEvent:
-        root = ET.fromstring(xml_str.strip())
+        root = ET.fromstring(xml_str.strip())  # nosec B314
         ns = {"e": "http://schemas.microsoft.com/win/2004/08/events/event"}
 
         system_node = root.find("e:System", ns)

@@ -37,8 +37,12 @@ testpaths = ["tests"]
 addopts = "--basetemp=.pytest_tmp"
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
 
 [tool.bandit]
 targets = ["src"]

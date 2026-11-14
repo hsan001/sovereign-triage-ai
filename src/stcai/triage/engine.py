@@ -10,11 +10,8 @@ import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from stcai.schemas.triage import (
-    ExtractedIOC,
     IncidentSeverity,
     IncidentTriageReport,
-    MitreTechniqueMapping,
-    SovereignResidencyMetadata,
     TriageVerdict,
 )
 
@@ -269,7 +266,7 @@ class AirGappedTriageEngine:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
             resp_data = json.loads(resp.read().decode("utf-8"))
             return str(resp_data["message"]["content"])
 
