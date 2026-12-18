@@ -239,6 +239,6 @@ docker run --rm --user 10001:10001 -v $(pwd)/tests/fixtures:/data:ro sovereign-t
 **Mohammad Hassan Jalal**  
 *Master of Applied Cybersecurity (UOWD) \| Offensive & Defensive Security Specialist*  
 - **Location:** Dubai, United Arab Emirates (UTC+4)  
-- **LinkedIn:** [mohammd-hassan-jalal](https://www.linkedin.com/in/mohammd-hassan-jalal-820192228)  
+- **LinkedIn:** [mohammad-hassan-jalal](https://www.linkedin.com/in/mohammad-hassan-jalal/)  
 - **GitHub:** [hsan001](https://github.com/hsan001)  
 - **Hack The Box:** [01a0c923-d1a7-72e6-a5c0-60f1a225508f](https://profile.hackthebox.com/profile/01a0c923-d1a7-72e6-a5c0-60f1a225508f)
