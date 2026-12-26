@@ -10,10 +10,10 @@
   - `ingestor/` — static blue-team log replay & Redis Streams producer
   - `normalizer/` — OCSF v1.10.0 normalizer, SHA-256 raw payload preservation, DLQ routing
   - `storage/` — PostgreSQL schema, connection pooling, forensic raw/normalized persistence
-  - `engine/` — stateful sliding-window PASTE causal DAG & Sigma v2 rules (Chat 2)
-  - `ai/` — air-gapped local Ollama triage & deterministic zero-LLM fallback (Chat 2)
-  - `api/` — FastAPI control plane & DESC ISR v2.0 audit export (Chat 3)
-  - `connectors/` — outbound Splunk HEC / Sentinel / Slack connectors (Chat 3)
+  - `engine/` — stateful sliding-window PASTE causal DAG & Sigma v2 rules (Chat 3)
+  - `ai/` — air-gapped local Ollama triage & deterministic zero-LLM fallback (Chat 4)
+  - `api/` — FastAPI control plane & DESC ISR v2.0 audit export (Chat 5)
+  - `connectors/` — outbound Splunk HEC / Sentinel / Slack connectors (Chat 5)
 - `guardrail_tests/` — defensive schema, DLQ, air-gap, and security invariant tests.
 - Keep existing v1 modules (`ingest/`, `graph/`, `triage/`, `detection/`, `compliance/`, `schemas/`) intact for backward compatibility until v2 consolidation.
 
@@ -32,8 +32,11 @@
 - Lint & security checks: `ruff check src tests guardrail_tests` and `bandit -r src`.
 - Never claim a step is complete without verified terminal output.
 
-## 6. Locked 3-Chat Phase Boundaries
-- **Chat 1 (Current — Phases 1–2 ONLY, Hard Stop):** Multi-package scaffold, air-gapped `docker-compose.yml` (Redis Streams + PostgreSQL), static `splunk/attack_data` + benign baseline replay, OCSF v1.10.0 normalizer with SHA-256 raw preservation & DLQ, end-to-end replay verified in PostgreSQL, and `docs/BUILD_STATE.md` handoff.
-- **Chat 2 (Phases 3–4 — Parked):** PASTE stateful causal DAG in Postgres, Sigma v2 / ATT&CK v20.2, air-gapped Ollama + deterministic fallback, defensive red-team harness.
-- **Chat 3 (Phases 5–6 — Parked):** FastAPI + tactical SOC UI, SIEM connectors, Colab benchmarks, ADRs, portfolio update.
-- Active Chat 1 agents: `devsecops-benchmark`, `detection-architect`, `appsec-redteam-auditor`.
+## 6. Locked 6-Chat Plan (1 Phase Per Fresh Chat)
+- **Chat 1 (Phase 1 — Current, Hard Stop):** Multi-package enterprise scaffold under `src/stcai/` + `guardrail_tests/`, air-gapped `docker-compose.yml` (Redis Streams + PostgreSQL + healthchecks + RAM limits), container/network guardrail tests, and `docs/BUILD_STATE.md`.
+- **Chat 2 (Phase 2 — Parked):** Static `splunk/attack_data` + synthetic benign baseline replay into Redis Streams, OCSF v1.10.0 normalizer with SHA-256 raw preservation & DLQ, end-to-end PostgreSQL verification.
+- **Chat 3 (Phase 3 — Parked):** Stateful sliding-window PASTE causal DAG persisted in PostgreSQL + Sigma v2 (SPL/KQL) mapped to MITRE ATT&CK v20.2.
+- **Chat 4 (Phase 4 — Parked):** Air-gapped local Ollama triage + deterministic zero-LLM fallback + defensive red-team harness (`T1698`, `T1685.007`).
+- **Chat 5 (Phase 5 — Parked):** FastAPI control plane, lightweight tactical SOC UI, DESC ISR v2.0 audit export, Splunk HEC / Sentinel / Slack connectors.
+- **Chat 6 (Phase 6 — Parked):** Colab Pro GPU evaluation benchmarks, ADRs, GitDiagram verification, repo & portfolio consolidation.
+- Active Phase 1 agents: `devsecops-benchmark`, `detection-architect`, `appsec-redteam-auditor`.
