@@ -8,3 +8,8 @@ build/
 .coverage
 htmlcov/
 .pytest_tmp/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,94 @@
+services:
+  redis:
+    image: redis:7-alpine
+    user: "999:1000"
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: "1.0"
+    pids_limit: 128
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,size=16m"
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-stcai_dev_redis_change_me}"
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server
+        --appendonly yes
+        --appendfsync everysec
+        --maxmemory 192mb
+        --maxmemory-policy noeviction
+        --protected-mode yes
+        --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - redis_data:/data
+    networks:
+      - stcai_airgap
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping)\" = PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: "1.5"
+    pids_limit: 256
+    shm_size: 128m
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-stcai}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-stcai_dev_pg_change_me}"
+      POSTGRES_DB: "${POSTGRES_DB:-stcai_forensics}"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --data-checksums"
+      TZ: "UTC"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    networks:
+      - stcai_airgap
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER:-stcai}\" -d \"$${POSTGRES_DB:-stcai_forensics}\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  stcai_airgap:
+    driver: bridge
+    internal: true
+
+volumes:
+  redis_data:
+  postgres_data:
