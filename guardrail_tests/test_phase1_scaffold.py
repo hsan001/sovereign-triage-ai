@@ -10,10 +10,13 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_STCAI = REPO_ROOT / "src" / "stcai"
 
-V2_SUBPACKAGES = (
+V2_ACTIVE_PHASE2_PACKAGES = (
     "ingestor",
     "normalizer",
     "storage",
+)
+
+V2_STUB_PACKAGES = (
     "engine",
     "ai",
     "api",
@@ -55,7 +58,24 @@ def test_py_typed_marker_exists_and_is_empty() -> None:
     assert marker.stat().st_size == 0
 
 
-@pytest.mark.parametrize("package_name", V2_SUBPACKAGES)
+@pytest.mark.parametrize("package_name", V2_ACTIVE_PHASE2_PACKAGES)
+def test_v2_phase2_package_imports_cleanly_with_exports(package_name: str) -> None:
+    module = importlib.import_module(f"stcai.{package_name}")
+    pkg_dir = SRC_STCAI / package_name
+
+    assert module.__file__ is not None
+    assert Path(module.__file__).resolve() == (pkg_dir / "__init__.py").resolve()
+    assert isinstance(module.__all__, list)
+    assert len(module.__all__) > 0
+    for symbol in module.__all__:
+        assert hasattr(module, symbol), f"Missing exported symbol {symbol!r} in stcai.{package_name}"
+    assert module.__doc__ is not None
+    stripped_doc = module.__doc__.strip()
+    assert stripped_doc
+    assert "\n" not in stripped_doc
+
+
+@pytest.mark.parametrize("package_name", V2_STUB_PACKAGES)
 def test_v2_subpackage_imports_cleanly_as_empty_stub(package_name: str) -> None:
     module = importlib.import_module(f"stcai.{package_name}")
     pkg_dir = SRC_STCAI / package_name
@@ -103,7 +123,8 @@ def test_v1_and_v2_neighbor_namespaces_stay_distinct() -> None:
 
     assert hasattr(v1_normalizer, "SysmonNormalizer")
     assert hasattr(v1_normalizer, "AuditdNormalizer")
-    assert v2_normalizer.__all__ == []
+    assert hasattr(v2_normalizer, "OcsfTelemetryNormalizer")
+    assert v2_normalizer is not v1_normalizer
 
     assert hasattr(v1_engine, "AirGappedTriageEngine")
     assert v2_engine.__all__ == []

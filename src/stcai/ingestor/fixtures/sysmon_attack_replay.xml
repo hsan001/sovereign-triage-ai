@@ -1,0 +1,69 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"/>
+    <EventID>1</EventID>
+    <Version>5</Version>
+    <Computer>win-soc-lab01.corp.invalid</Computer>
+    <EventRecordID>9001</EventRecordID>
+  </System>
+  <EventData>
+    <Data Name="RuleName">technique_id=T1059.001,technique_name=PowerShell_Detection_Sim</Data>
+    <Data Name="UtcTime">2026-12-27 00:10:01.100</Data>
+    <Data Name="ProcessGuid">{A1111111-2222-3333-4444-555555555001}</Data>
+    <Data Name="ProcessId">4120</Data>
+    <Data Name="Image">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data>
+    <Data Name="CommandLine">powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAEIARQBOAEkARwBOAC0ARABFAFQARQBDAFQASQBPAE4ALQBUAEUAUwBUACIA</Data>
+    <Data Name="CurrentDirectory">C:\Users\analyst\Documents\</Data>
+    <Data Name="User">CORP\analyst</Data>
+    <Data Name="LogonId">0x4e21a</Data>
+    <Data Name="IntegrityLevel">Medium</Data>
+    <Data Name="Hashes">SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</Data>
+    <Data Name="ParentProcessGuid">{A1111111-2222-3333-4444-555555555000}</Data>
+    <Data Name="ParentProcessId">3100</Data>
+    <Data Name="ParentImage">C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE</Data>
+    <Data Name="ParentCommandLine">"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" benign_sample.docx</Data>
+  </EventData>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"/>
+    <EventID>3</EventID>
+    <Version>5</Version>
+    <Computer>win-soc-lab01.corp.invalid</Computer>
+    <EventRecordID>9002</EventRecordID>
+  </System>
+  <EventData>
+    <Data Name="RuleName">technique_id=T1071.001,technique_name=App_Layer_Protocol_Sim</Data>
+    <Data Name="UtcTime">2026-12-27 00:10:02.250</Data>
+    <Data Name="ProcessGuid">{A1111111-2222-3333-4444-555555555001}</Data>
+    <Data Name="ProcessId">4120</Data>
+    <Data Name="Image">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data>
+    <Data Name="User">CORP\analyst</Data>
+    <Data Name="Protocol">tcp</Data>
+    <Data Name="Initiated">true</Data>
+    <Data Name="SourceIp">10.20.1.15</Data>
+    <Data Name="SourcePort">51234</Data>
+    <Data Name="DestinationIp">198.51.100.42</Data>
+    <Data Name="DestinationHostname">telemetry-sink.test.invalid</Data>
+    <Data Name="DestinationPort">443</Data>
+  </EventData>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"/>
+    <EventID>11</EventID>
+    <Version>2</Version>
+    <Computer>win-soc-lab01.corp.invalid</Computer>
+    <EventRecordID>9003</EventRecordID>
+  </System>
+  <EventData>
+    <Data Name="RuleName">technique_id=T1105,technique_name=File_Drop_Sim</Data>
+    <Data Name="UtcTime">2026-12-27 00:10:03.400</Data>
+    <Data Name="ProcessGuid">{A1111111-2222-3333-4444-555555555001}</Data>
+    <Data Name="ProcessId">4120</Data>
+    <Data Name="Image">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data>
+    <Data Name="User">CORP\analyst</Data>
+    <Data Name="TargetFilename">C:\Users\Public\benign_test_artifact.txt</Data>
+    <Data Name="CreationUtcTime">2026-12-27 00:10:03.390</Data>
+  </EventData>
+</Event>

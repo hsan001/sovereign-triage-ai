@@ -1,0 +1,15 @@
+node=linux-soc-lab01.corp.invalid type=SYSCALL msg=audit(1766794201.100:801): arch=c000003e syscall=59 success=yes exit=0 a0=55a100 a1=55a200 a2=55a300 a3=0 items=2 ppid=1800 pid=2400 auid=33 uid=33 gid=33 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=12 comm="python3" exe="/usr/bin/python3" key="sim_exec_elev"
+node=linux-soc-lab01.corp.invalid type=EXECVE msg=audit(1766794201.100:801): argc=3 a0="/usr/bin/python3" a1="-c" a2="print('BENIGN_SIM')"
+node=linux-soc-lab01.corp.invalid type=CWD msg=audit(1766794201.100:801): cwd="/var/www/html"
+node=linux-soc-lab01.corp.invalid type=PATH msg=audit(1766794201.100:801): item=0 name="/usr/bin/python3" inode=401001 mode=0100755 ouid=0 ogid=0 nametype=NORMAL
+node=linux-soc-lab01.corp.invalid type=PROCTITLE msg=audit(1766794201.100:801): proctitle=2F7573722F62696E2F707974686F6E33002D63007072696E74282742454E49474E5F53494D2729
+node=linux-soc-lab01.corp.invalid type=EOE msg=audit(1766794201.100:801):
+node=linux-soc-lab01.corp.invalid type=SYSCALL msg=audit(1766794202.250:802): arch=c000003e syscall=42 success=yes exit=0 a0=3 a1=7ffc10 a2=10 a3=0 items=0 ppid=1800 pid=2400 auid=33 uid=33 gid=33 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=12 comm="python3" exe="/usr/bin/python3" key="sim_outbound_connect"
+node=linux-soc-lab01.corp.invalid type=SOCKADDR msg=audit(1766794202.250:802): saddr=020020FBC633644D0000000000000000
+node=linux-soc-lab01.corp.invalid type=PROCTITLE msg=audit(1766794202.250:802): proctitle=2F7573722F62696E2F707974686F6E33002D63007072696E74282742454E49474E5F53494D2729
+node=linux-soc-lab01.corp.invalid type=EOE msg=audit(1766794202.250:802):
+node=linux-soc-lab01.corp.invalid type=SYSCALL msg=audit(1766794203.400:803): arch=c000003e syscall=257 success=yes exit=4 a0=ffffff9c a1=55b100 a2=241 a3=1a4 items=2 ppid=1800 pid=2400 auid=33 uid=33 gid=33 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=12 comm="python3" exe="/usr/bin/python3" key="sim_file_drop"
+node=linux-soc-lab01.corp.invalid type=CWD msg=audit(1766794203.400:803): cwd="/tmp"
+node=linux-soc-lab01.corp.invalid type=PATH msg=audit(1766794203.400:803): item=0 name="/tmp/benign_sim_artifact.txt" inode=401099 mode=0100644 ouid=0 ogid=0 nametype=CREATE
+node=linux-soc-lab01.corp.invalid type=PROCTITLE msg=audit(1766794203.400:803): proctitle=2F7573722F62696E2F707974686F6E33002D63007072696E74282742454E49474E5F53494D2729
+node=linux-soc-lab01.corp.invalid type=EOE msg=audit(1766794203.400:803):

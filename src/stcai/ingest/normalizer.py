@@ -4,7 +4,7 @@ import binascii
 import re
 import socket
 import struct
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
@@ -67,7 +67,12 @@ class SysmonNormalizer:
         asset_criticality: str = "standard",
         ingested_at: Optional[datetime] = None,
     ) -> NormalizedTelemetryEvent:
-        root = ET.fromstring(xml_str.strip())  # nosec B314
+        root = ET.fromstring(
+            xml_str.strip(),
+            forbid_dtd=True,
+            forbid_entities=True,
+            forbid_external=True,
+        )
         ns = {"e": "http://schemas.microsoft.com/win/2004/08/events/event"}
 
         system_node = root.find("e:System", ns)
@@ -408,7 +413,7 @@ class AuditdNormalizer:
                 if all(32 <= ord(c) < 127 for c in decoded):
                     return decoded
             except (binascii.Error, ValueError):
-                pass
+                return val
         return val
 
     @staticmethod

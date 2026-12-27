@@ -1,3 +1,51 @@
-"""Phase 2: Static blue-team telemetry replay and Redis Streams producer."""
+"""Phase 2: Static blue-team telemetry replay and Redis Streams producer/consumer."""
 
-__all__: list[str] = []
+from stcai.ingestor.replay import (
+    DEFAULT_AUDITD_FIXTURE,
+    DEFAULT_SYSMON_FIXTURE,
+    FIXTURES_DIR,
+    RawTelemetryFrame,
+    build_mixed_replay_batch,
+    build_poison_pill_frames,
+    compute_raw_sha256,
+    generate_benign_frames,
+    load_auditd_group_frames,
+    load_sysmon_xml_frames,
+    make_raw_frame,
+)
+from stcai.ingestor.streams import (
+    DEFAULT_CONSUMER_GROUP,
+    DEFAULT_CONSUMER_NAME,
+    DLQ_STREAM_KEY,
+    MAX_RAW_PAYLOAD_BYTES,
+    RAW_STREAM_KEY,
+    RedisStreamConsumer,
+    RedisStreamProducer,
+    StreamMessage,
+    create_redis_client,
+    validate_stream_identifier,
+)
+
+__all__: list[str] = [
+    "DEFAULT_AUDITD_FIXTURE",
+    "DEFAULT_CONSUMER_GROUP",
+    "DEFAULT_CONSUMER_NAME",
+    "DEFAULT_SYSMON_FIXTURE",
+    "DLQ_STREAM_KEY",
+    "FIXTURES_DIR",
+    "MAX_RAW_PAYLOAD_BYTES",
+    "RAW_STREAM_KEY",
+    "RawTelemetryFrame",
+    "RedisStreamConsumer",
+    "RedisStreamProducer",
+    "StreamMessage",
+    "build_mixed_replay_batch",
+    "build_poison_pill_frames",
+    "compute_raw_sha256",
+    "create_redis_client",
+    "generate_benign_frames",
+    "load_auditd_group_frames",
+    "load_sysmon_xml_frames",
+    "make_raw_frame",
+    "validate_stream_identifier",
+]

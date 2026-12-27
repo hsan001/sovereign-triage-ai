@@ -1,58 +1,62 @@
 # Build State — `sovereign-triage-ai` v2.0
 
-Concise verified handoff state from Phase 1 (Chat 1) to Phase 2 (Chat 2). Strictly defensive blue-team software engineering.
+Concise verified handoff state from Phase 2 (Chat 2) to Phase 3 (Chat 3). Strictly defensive blue-team software engineering.
 
 ## 1. Metadata & Branch
 - **Repository:** `sovereign-triage-ai` v2.0
 - **Active Branch:** `v2-enterprise-architecture` (`main` untouched)
-- **Completed Phase:** Phase 1 — Infrastructure & Multi-Package Scaffold (`2026-12-27`)
-- **Next Chat:** Chat 2 — **Phase 2 ONLY** (Real Attack Replay & OCSF v1.10.0 Normalizer)
-- **Git State at Handoff:** Uncommitted working tree ready for user review/commit (no `git commit` executed by agent).
+- **Last Committed Baseline:** `b29223e` (Phase 1 complete)
+- **Completed Phase:** Phase 2 — Real Attack Replay, OCSF v1.10.0 Normalizer & Forensic Storage (`2026-12-27`)
+- **Next Chat:** Chat 3 — **Phase 3 ONLY** (Stateful Sliding-Window PASTE Causal DAG & Sigma v2)
+- **Git State at Handoff:** Uncommitted Phase 2 working tree ready for user review/commit (no `git commit` executed by agent).
 
-## 2. Completed Deliverables
-- **Multi-package v2.0 scaffold under `src/stcai/`** (v1 modules `compliance/`, `detection/`, `graph/`, `ingest/`, `schemas/`, `triage/`, `cli.py`, `pipeline.py` untouched; existing exports `SovereignPipelineResult` and `SovereignTriagePipeline` preserved):
-  - `src/stcai/__init__.py` (`__version__ = "2.0.0-alpha.1"`; `__version__` kept out of `__all__`)
-  - `src/stcai/py.typed` (empty 0-byte PEP 561 marker)
-  - Empty stub subpackages (`__all__: list[str] = []`): `ingestor/`, `normalizer/`, `storage/`, `engine/`, `ai/`, `api/`, `connectors/`
-- **Air-gapped infrastructure & forensic DDL:**
-  - `docker-compose.yml`: single internal bridge network `stcai_airgap` (`driver: bridge`, `internal: true`), zero published host `ports:`, named volumes `redis_data` and `postgres_data`, `no-new-privileges:true`, `cap_drop: [ALL]`, log rotation (`10m` × `3`).
-    - `redis` (`redis:7-alpine`): `user: "999:1000"`, `read_only: true`, `tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m"]`, `mem_limit: 256m`, `memswap_limit: 256m`, `cpus: "1.0"`, `pids_limit: 128`, Streams-safe `--appendonly yes --appendfsync everysec --maxmemory 192mb --maxmemory-policy noeviction --protected-mode yes`, `REDISCLI_AUTH` `PONG` healthcheck.
-    - `postgres` (`postgres:16-alpine`): minimal entrypoint `cap_add`, `mem_limit: 512m`, `memswap_limit: 512m`, `cpus: "1.5"`, `pids_limit: 256`, `shm_size: 128m`, `scram-sha-256` + `--data-checksums`, `TZ: UTC`, read-only mount `./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro`, TCP `pg_isready -h 127.0.0.1` healthcheck.
-  - `.env.example` (non-production placeholders) + `.gitignore` rules (`.env`, `.env.*`, `!.env.example`).
-  - `infra/postgres/init.sql`: idempotent pure PostgreSQL DDL (`CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`, `REVOKE CREATE ON SCHEMA public FROM PUBLIC`) defining `raw_forensic_events`, `ocsf_events` (`ON DELETE RESTRICT` FK), and `dlq_records` with `BIGSERIAL` PKs, lowercase 64-hex SHA-256 `CHECK` constraints, OCSF v1.10.0 UID/severity `CHECK`s, and 7 non-redundant B-tree/GIN (`jsonb_path_ops` on `ocsf_events.normalized_payload`) indexes.
-- **Test configuration & Phase 1 guardrails:**
-  - `pyproject.toml`: `testpaths = ["tests", "guardrail_tests"]` (entrypoints, dependencies, `version`, `pythonpath`, and `addopts` unchanged).
-  - `guardrail_tests/__init__.py`
-  - `guardrail_tests/test_phase1_scaffold.py`: 18 tests verifying `stcai.__version__`, preserved v1 exports, `py.typed`, all 7 v2 stubs, intact v1 modules, and distinct neighbor namespaces.
-  - `guardrail_tests/test_phase1_infra.py`: 11 tests (6 static Compose/SQL/`.gitignore` checks + 5 live Docker container/network/Redis auth/fail-closed `NOAUTH`/Postgres `public` table checks).
+## 2. Completed Phase 2 Deliverables
+- **Packaging & v1 XML hardening:**
+  - `pyproject.toml`: synced `[project].version = "2.0.0-alpha.1"`, added `[tool.setuptools.package-data]` (`stcai = ["py.typed", "ingestor/fixtures/*"]`), and added Phase 2 deps (`redis>=5.0`, `defusedxml>=0.7.1`, `psycopg[binary]>=3.2`, `psycopg-pool>=3.2`).
+  - `src/stcai/ingest/normalizer.py`: replaced `xml.etree.ElementTree` with `defusedxml.ElementTree` (`forbid_dtd=True`, `forbid_entities=True`, `forbid_external=True`), removed `# nosec B314`, and replaced `except ...: pass` with `return val` — clearing Bandit `B405` (0 High, 0 Medium, 0 Low).
+- **`src/stcai/ingestor/` (fixtures + replay mixer + Redis Streams):**
+  - Static defensive fixtures (`src/stcai/ingestor/fixtures/sysmon_attack_replay.xml` for EIDs 1/3/11, `auditd_attack_replay.log` for `SYSCALL`/`EXECVE`/`PROCTITLE`/`CWD`/`PATH`/`SOCKADDR`/`EOE`) using RFC 5737 TEST-NET IPs (`198.51.100.x`, `203.0.113.x`, `192.0.2.x`) and `.invalid`/`.local` hostnames.
+  - `replay.py`: verbatim pre-parse `raw_sha256` over unmodified `bytes`, deterministic seeded benign noise mixer (`random.Random(seed)`), and defensive poison-pill fixture generator (XXE DTD/entity, truncated XML, missing `<EventData>`, unsupported EID, embedded `\x00`, invalid UTF-8, corrupt `auditd`, missing `SYSCALL`).
+  - `streams.py`: binary-safe (`decode_responses=False`, `socket_timeout=10.0`, `legacy_responses=True`, Redis 7 compatible) `RedisStreamProducer` (`stcai:telemetry:raw` & `stcai:dlq`, `maxlen` approximate, `OutOfMemoryError` handling) and `RedisStreamConsumer` (`XGROUP CREATE ... MKSTREAM` catching `BUSYGROUP`, `XREADGROUP`, `XACK`) with strict stream/group/consumer identifier validation.
+- **`src/stcai/normalizer/` (OCSF v1.10.0 + `defusedxml` + DLQ sanitization):**
+  - `ocsf.py`: strict Pydantic v2 (`extra="forbid"`, `frozen=True`) OCSF v1.10.0 models — Process Activity (`1007`), File System Activity (`1001`), Network Activity (`4001`), `type_uid = class_uid * 100 + activity_id`, `severity_id` literal (`0..6, 99`), `actor.process` linkage, and `DlqRecord`.
+  - `sanitization.py`: constant-time `verify_sha256_hex`, PostgreSQL-safe `TEXT`/`JSONB` sanitization escaping `\x00` (`\x00` → literal `\\x00`) and lone UTF-16 surrogates (`\ud800`–`\udfff`) in both dict keys and string values (preventing `22P05`), and JSONB raw envelope builder.
+  - `parser.py`: `defusedxml.ElementTree.iterparse` with `forbid_dtd=True`, `forbid_entities=True`, `forbid_external=True` plus streaming size/depth/element limits (`256 KiB`, depth `32`, `512` elements), Linux `auditd` `(host, pid) -> active_uid` lineage cache, and zero-crash poison-pill → `DlqRecord` routing.
+- **`src/stcai/storage/` & additive DDL:**
+  - `infra/postgres/init.sql`: idempotently added `raw_bytes BYTEA` and `encode(sha256(raw_bytes), 'hex') = sha256_hash` `CHECK` constraints to `raw_forensic_events` and `dlq_records` (Phase 1 static SQL guardrails remain green).
+  - `migrations.py`: advisory-locked idempotent `ensure_schema()` applying `raw_bytes BYTEA`, SHA-256 `CHECK` constraints, `public.stcai_enforce_append_only()` trigger function (`SET search_path = pg_catalog, public`), and append-only triggers blocking `UPDATE`/`DELETE` (`FOR EACH ROW`) and `TRUNCATE` (`FOR EACH STATEMENT`) on `raw_forensic_events`. No extra `public` tables created.
+  - `repository.py`: `psycopg_pool.ConnectionPool` (`open=False`, `min_size=1`, `max_size=4`, `connect_timeout=5`, statement/lock/idle timeouts), credential-redacting error helper, zero hardcoded passwords, idempotent `INSERT ... ON CONFLICT (sha256_hash) DO NOTHING`, transactional binding `ocsf_events.raw_sha256` from `raw_forensic_events`, `verify_raw_byte_integrity()`, and sanitized `dlq_records` persistence with verbatim `raw_bytes`.
+  - `pipeline.py`: `process_stream_batch()` enforcing at-least-once semantics (`XACK` only after durable PostgreSQL commit and `stcai:dlq` publish).
+- **Phase 2 guardrails & live air-gapped probe:**
+  - `guardrail_tests/test_phase1_scaffold.py`: updated so `ingestor/`, `normalizer/`, `storage/` assert non-empty exports while `engine/`, `ai/`, `api/`, `connectors/` remain enforced empty stubs (`__all__ == []`).
+  - `guardrail_tests/test_phase2_pipeline.py` (7 tests: 6 static/unit + 1 live air-gapped Docker E2E) and `guardrail_tests/phase2_live_probe.py` (executed inside ephemeral non-root `stcai:phase2-verify` on `sovereign-triage-ai_stcai_airgap`, `--read-only`, `--cap-drop ALL`, `--memory 512m`, zero published host ports).
+- **Unchanged boundaries:** `engine/`, `ai/`, `api/`, `connectors/` remain empty stubs; `docker-compose.yml` untouched (`stcai_airgap` `internal: true`, zero host `ports:`); all 52 v1 tests and 11 Phase 1 infra tests pass unmodified.
 
 ## 3. Verified Exit Gate Evidence
-- **Pytest (live Docker required):** `STCAI_REQUIRE_LIVE_DOCKER=1 python -m pytest -q` (run with isolated `--basetemp` due to pre-existing locked `.pytest_tmp` directory ACL on host): **81 passed** (52 v1 baseline + 18 scaffold + 11 infra), **0 skipped**.
-  - Plain `python -m pytest -q` hits pre-existing `PermissionError: [WinError 5]` on `sovereign-triage-ai\.pytest_tmp` for 3 `tmp_path` CLI tests (`78 passed, 3 errors` otherwise).
+- **Pytest (live Docker + air-gapped E2E required):**
+  - `STCAI_REQUIRE_LIVE_DOCKER=1 python -m pytest -q --basetemp="$env:TEMP\stcai_pytest_tmp"` → **88 passed in 11.15s** (52 v1 baseline + 18 scaffold + 11 Phase 1 infra + 7 Phase 2 pipeline incl. live E2E; **0 skipped, 0 failed**).
+  - Live E2E probe verified: 20 mixed frames (`12` valid + `8` poison pills) read & acked over `redis:6379`; `12` valid frames byte-exact `sha256(raw_bytes)` verified in `postgres:5432`; duplicate replay returned `duplicate` without failing `BEFORE UPDATE`; `8` poison pills persisted to `dlq_records` (with verbatim `raw_bytes`) and published to `stcai:dlq`; `UPDATE`, `DELETE`, and `TRUNCATE` all blocked by `IntegrityConstraintViolation`; zero cross-table `raw_sha256` mismatches; `sanitized` `\x00` key/value + lone surrogate round-tripped in `JSONB`.
+- **Wheel verification (`stcai:phase2-verify`):** `py.typed` exists (`__version__ == "2.0.0-alpha.1"`) and fixtures `['auditd_attack_replay.log', 'sysmon_attack_replay.xml']` shipped cleanly inside the built wheel.
 - **Ruff:** `python -m ruff check src guardrail_tests` — `All checks passed!` (exit `0`).
-  - Note: untouched v1 `tests/` has 12 pre-existing `ruff` lint findings (`F541`, `F401`, `W293`).
 - **Flake8:** `python -m flake8 src guardrail_tests --config=.flake8` — exit `0`.
-- **Bandit:** `python -m bandit -r src/stcai -q` — **0 High, 0 Medium, 1 pre-existing v1 Low**:
-  - `B405` (`import xml.etree.ElementTree as ET`) at `src/stcai/ingest/normalizer.py:7`.
-  - `python -m bandit -r src -ll -ii -q` and `python -m bandit guardrail_tests/test_phase1_infra.py -ll -ii -q` — exit `0`.
-- **Live Containers (healthy on `sovereign-triage-ai_stcai_airgap`, `driver: bridge`, `Internal: true`, zero host `PortBindings`):**
-  - `postgres:16-alpine`: `~33.4 MiB` at initial boot / `34.83 MiB` live snapshot (`6.80%`, `6 PIDs`) vs `512 MiB` cap; exact `public` base tables verified: `dlq_records`, `ocsf_events`, `raw_forensic_events`.
-  - `redis:7-alpine`: `~4.1 MiB` at initial boot / `3.953 MiB` live snapshot (`1.54%`, `6 PIDs`) vs `256 MiB` cap; authenticated `PING` returns `PONG`, unauthenticated `PING` fails closed with `NOAUTH`.
+- **Bandit:** `python -m bandit -r src/stcai -q` — **exit `0` (0 High, 0 Medium, 0 Low)**.
+- **Live Containers (`sovereign-triage-ai_stcai_airgap`, `internal: true`, zero host `PortBindings`):**
+  - `sovereign-triage-ai-postgres-1`: `35.64MiB / 512MiB` (`6.96%`, `6 PIDs`).
+  - `sovereign-triage-ai-redis-1`: `4.129MiB / 256MiB` (`1.61%`, `6 PIDs`).
 
-## 4. Tracked Hardening & Packaging Backlog (Phases 2–5)
-- **Forensic raw-byte integrity (Phase 2):** PostgreSQL `JSONB` canonicalizes whitespace, key order, duplicate keys, and numbers. Hash strictly over pre-parse verbatim bytes; consider adding an additive `BYTEA` column for byte-exact re-hashing / non-JSON Linux `auditd` envelopes, and escape `\x00` null bytes before storing malformed payloads in `TEXT`/`JSONB` (especially `dlq_records`).
-- **XML parser hardening (Phase 2):** Replace/defuse v1 `xml.etree.ElementTree` (`B405`, `src/stcai/ingest/normalizer.py:7`) when building the Phase 2 normalizer.
-- **Database & secrets hardening (Phases 2–5):**
-  - Add a dedicated non-superuser runtime DB role (`SELECT`/`INSERT` only on `raw_forensic_events`) plus append-only `BEFORE UPDATE/DELETE/TRUNCATE` triggers; keep `ocsf_events.raw_sha256` transactionally bound to `raw_forensic_events.sha256_hash`.
-  - Replace dev fallback passwords (`:-stcai_dev_*_change_me`) with fail-closed `:?` or Docker secret files before non-dev use; note Redis `--requirepass` exposes expanded secret in container argv once running.
-  - Tune Redis `--maxmemory` from `192mb` to `160mb` if sustained replay bursts trigger `BGREWRITEAOF` CoW OOM pressure under the `256m` cap (zero swap).
-- **Packaging metadata:** Sync `pyproject.toml` `[project].version` (`0.1.0` → `2.0.0-alpha.1`) and add `[tool.setuptools.package-data]` (`stcai = ["py.typed"]`) so non-VCS wheel builds (e.g., `Dockerfile`) ship `py.typed`.
-- **Namespace discipline (Phases 2–5):** Keep v1/v2 neighbor names cleanly isolated until Phase 6 consolidation (`stcai.ingest.normalizer` vs `stcai.normalizer`, `stcai.triage.engine` vs `stcai.engine`, `stcai.triage` vs `stcai.ai`).
+## 4. Tracked Backlog (Phases 3–6)
+- **Database role & secrets hardening:** Provision a dedicated non-superuser runtime DB role (`SELECT`/`INSERT` only on `raw_forensic_events`, `INSERT`/`SELECT` on `ocsf_events`/`dlq_records`) and replace dev fallback passwords / Redis `--requirepass` argv exposure before non-dev deployment.
+- **Redis memory tuning:** Consider lowering `--maxmemory` from `192mb` to `160mb` if sustained replay bursts trigger `BGREWRITEAOF` CoW pressure under the `256m` zero-swap cap.
+- **Build modernization:** `setuptools` warned `project.license` TOML table format in `pyproject.toml` is deprecated (migrate to SPDX string `"MIT"` when touching packaging next); consider dropping `build-essential` from `Dockerfile` if all wheels install prebuilt.
 - **Host dev tooling:** Fix ACLs on the pre-existing locked `sovereign-triage-ai\.pytest_tmp` directory outside agent scope so plain `python -m pytest -q` works without `--basetemp`.
+- **Pre-existing v1 lint:** Untouched v1 `tests/` still carries 12 pre-existing `ruff` findings (`F541`, `F401`, `W293`).
+- **Namespace isolation:** Keep v1/v2 neighbor names cleanly separated until Phase 6 consolidation (`ingest.normalizer` vs `normalizer`, `triage.engine` vs `engine`, `triage` vs `ai`).
+- **Phase 2 live DB note:** Running the live E2E probe leaves the deterministic `12` valid replay rows in `raw_forensic_events`/`ocsf_events` (append-only, idempotent across re-runs) and poison rows in `dlq_records`. Note the ephemeral `stcai:phase2-verify` image is cached locally for fast `STCAI_REQUIRE_LIVE_DOCKER=1` re-runs.
 
-## 5. Phase 2 Entry Checklist (Chat 2 ONLY)
-- **Do NOT** pull Phase 3–6 code (`engine/`, `ai/`, `api/`, `connectors/`) into Chat 2.
-- Build **`src/stcai/ingestor/`**: static `splunk/attack_data` + synthetic benign baseline noise mixer publishing to Redis Streams (within air-gapped network).
-- Build **`src/stcai/normalizer/`**: OCSF v1.10.0 Pydantic v2 models, verbatim pre-parse SHA-256 preservation (`raw_sha256`), safe XML handling (no `B405`), and resilient DLQ routing (`stcai:dlq` + PostgreSQL metadata) for malformed/truncated/null-byte events without crashing consumers.
-- Build **`src/stcai/storage/`**: PostgreSQL connection pooling (least-privilege role planning), transactional `raw_forensic_events` + `ocsf_events` + `dlq_records` persistence, and idempotent replay handling.
-- Add Phase 2 `guardrail_tests/` covering OCSF schema conformance, raw SHA-256 immutability, DLQ isolation, and end-to-end Redis Streams → PostgreSQL round-trip verification while keeping all 81 existing tests green.
+## 5. Phase 3 Entry Checklist (Chat 3 ONLY)
+- **Do NOT** pull Phase 4–6 code (`ai/`, `api/`, `connectors/`) into Chat 3.
+- Build **`src/stcai/engine/`**:
+  - Stateful sliding-window PASTE causal DAG persisted in PostgreSQL consuming `ocsf_events` (`process.uid` ↔ `actor.process.uid` across `1007`, `4001`, `1001`, scoped by `device.hostname`, preserving PID-reuse versioning and temporal cycle breaking).
+  - Sigma v2 detection rule engine + SPL/KQL transpilation mapped to MITRE ATT&CK v20.2.
+- Add idempotent Phase 3 additive schema/tables (check `test_live_postgres_public_tables_exist` if adding new `public` base tables — update `EXPECTED_PUBLIC_TABLES` cleanly or use a dedicated schema such as `stcai_engine` with justification).
+- Add Phase 3 `guardrail_tests/` verifying multi-stage causal DAG correlation across the Phase 2 Sysmon and `auditd` replay chains, benign-baseline noise pruning (zero false-positive alerts on baseline), sliding-window eviction bounds under 512 MiB RAM, and Sigma v2 / ATT&CK v20.2 mapping validity while keeping all 88 existing tests green.

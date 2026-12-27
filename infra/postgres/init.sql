@@ -23,10 +23,12 @@ CREATE TABLE IF NOT EXISTS raw_forensic_events (
     stream_id   TEXT        NOT NULL,
     sha256_hash CHAR(64)    NOT NULL UNIQUE,
     raw_payload JSONB       NOT NULL,
+    raw_bytes   BYTEA,
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_raw_forensic_events_source_type_nonempty CHECK (btrim(source_type) <> ''),
     CONSTRAINT chk_raw_forensic_events_stream_id_nonempty CHECK (btrim(stream_id) <> ''),
-    CONSTRAINT chk_raw_forensic_events_sha256_hex CHECK (sha256_hash ~ '^[0-9a-f]{64}$')
+    CONSTRAINT chk_raw_forensic_events_sha256_hex CHECK (sha256_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT chk_raw_forensic_events_raw_bytes_sha256 CHECK (raw_bytes IS NULL OR encode(sha256(raw_bytes), 'hex') = sha256_hash)
 );
 
 CREATE TABLE IF NOT EXISTS ocsf_events (
@@ -56,6 +58,7 @@ CREATE TABLE IF NOT EXISTS dlq_records (
     stream_id    TEXT,
     sha256_hash  CHAR(64)    NOT NULL,
     raw_payload  TEXT        NOT NULL,
+    raw_bytes    BYTEA,
     error_code   TEXT        NOT NULL,
     error_detail TEXT        NOT NULL,
     retry_count  INTEGER     NOT NULL DEFAULT 0,
@@ -63,6 +66,7 @@ CREATE TABLE IF NOT EXISTS dlq_records (
     CONSTRAINT chk_dlq_records_source_type_nonempty CHECK (btrim(source_type) <> ''),
     CONSTRAINT chk_dlq_records_stream_id_nonempty CHECK (stream_id IS NULL OR btrim(stream_id) <> ''),
     CONSTRAINT chk_dlq_records_sha256_hex CHECK (sha256_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT chk_dlq_records_raw_bytes_sha256 CHECK (raw_bytes IS NULL OR encode(sha256(raw_bytes), 'hex') = sha256_hash),
     CONSTRAINT chk_dlq_records_error_code_nonempty CHECK (btrim(error_code) <> ''),
     CONSTRAINT chk_dlq_records_error_detail_nonempty CHECK (btrim(error_detail) <> ''),
     CONSTRAINT chk_dlq_records_retry_count_nonneg CHECK (retry_count >= 0)
