@@ -36,7 +36,7 @@ dev = [
 stcai = "stcai.cli:main"
 
 [tool.setuptools.package-data]
-stcai = ["py.typed", "ingestor/fixtures/*"]
+stcai = ["py.typed", "ingestor/fixtures/*", "engine/rules/*.yml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

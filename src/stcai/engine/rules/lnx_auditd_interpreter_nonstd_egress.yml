@@ -1,0 +1,47 @@
+title: Linux Auditd Script Interpreter Non-Standard External Egress
+id: 3f7d9d1c-8c1b-4c5a-9b2e-1a0f5c4e2b05
+status: test
+description: Detects outbound network connections from script interpreters or raw socket utilities to non-private IPs on non-standard ports.
+author: sovereign-triage-ai detection-architect
+date: "2026-12-28"
+logsource:
+  category: network_connection
+  product: linux
+  service: auditd
+detection:
+  selection:
+    activity_id: 1
+    connection_info.direction_id: 2
+    actor.process.file.name|endswith:
+      - python3
+      - python
+      - perl
+      - ruby
+      - nc
+      - ncat
+      - socat
+  filter_private:
+    dst_endpoint.ip|cidr:
+      - 10.0.0.0/8
+      - 127.0.0.0/8
+      - 169.254.0.0/16
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - "::1/128"
+      - "fc00::/7"
+      - "fe80::/10"
+  filter_std_web:
+    dst_endpoint.port:
+      - 80
+      - 443
+  filter_null_ip:
+    dst_endpoint.ip: null
+  condition: selection and not filter_private and not filter_std_web and not filter_null_ip
+falsepositives:
+  - Approved monitoring agents or internal deployment automation on non-standard ports
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1571
+  - attack.t1059.006
+  - desc_isr.domain_4

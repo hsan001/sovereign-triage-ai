@@ -1,0 +1,41 @@
+title: Linux Auditd Elevated Script Staging in Temporary Directory
+id: 3f7d9d1c-8c1b-4c5a-9b2e-1a0f5c4e2b06
+status: test
+description: Detects elevated script interpreters creating files in world-writable Linux temporary staging directories.
+author: sovereign-triage-ai detection-architect
+date: "2026-12-28"
+logsource:
+  category: file_event
+  product: linux
+  service: auditd
+detection:
+  selection_file:
+    activity_id: 1
+    file.parent_folder|startswith:
+      - /tmp
+      - /dev/shm
+      - /var/tmp
+  selection_actor:
+    actor.process.file.name|endswith:
+      - python3
+      - python
+      - perl
+      - ruby
+      - sh
+      - bash
+  selection_elev_sev:
+    severity_id: 4
+  selection_elev_user:
+    actor.user.name: root
+  filter_uid_zero:
+    actor.user.uid: "0"
+  condition: selection_file and selection_actor and (selection_elev_sev or (selection_elev_user and not filter_uid_zero))
+falsepositives:
+  - Authorized privileged package installers writing temporary staging files
+level: medium
+tags:
+  - attack.command_and_control
+  - attack.privilege_escalation
+  - attack.t1105
+  - attack.t1548.001
+  - desc_isr.domain_4

@@ -10,14 +10,14 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_STCAI = REPO_ROOT / "src" / "stcai"
 
-V2_ACTIVE_PHASE2_PACKAGES = (
+V2_ACTIVE_PACKAGES = (
     "ingestor",
     "normalizer",
     "storage",
+    "engine",
 )
 
 V2_STUB_PACKAGES = (
-    "engine",
     "ai",
     "api",
     "connectors",
@@ -58,8 +58,8 @@ def test_py_typed_marker_exists_and_is_empty() -> None:
     assert marker.stat().st_size == 0
 
 
-@pytest.mark.parametrize("package_name", V2_ACTIVE_PHASE2_PACKAGES)
-def test_v2_phase2_package_imports_cleanly_with_exports(package_name: str) -> None:
+@pytest.mark.parametrize("package_name", V2_ACTIVE_PACKAGES)
+def test_v2_active_package_imports_cleanly_with_exports(package_name: str) -> None:
     module = importlib.import_module(f"stcai.{package_name}")
     pkg_dir = SRC_STCAI / package_name
 
@@ -127,4 +127,6 @@ def test_v1_and_v2_neighbor_namespaces_stay_distinct() -> None:
     assert v2_normalizer is not v1_normalizer
 
     assert hasattr(v1_engine, "AirGappedTriageEngine")
-    assert v2_engine.__all__ == []
+    assert hasattr(v2_engine, "SlidingWindowPasteEngine")
+    assert hasattr(v2_engine, "SigmaEngine")
+    assert v2_engine is not v1_engine

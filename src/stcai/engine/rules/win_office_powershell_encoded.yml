@@ -1,0 +1,41 @@
+title: Office Parent Spawning Encoded or Hidden PowerShell
+id: 3f7d9d1c-8c1b-4c5a-9b2e-1a0f5c4e2b01
+status: test
+description: Detects Microsoft Office applications spawning PowerShell with hidden window or encoded command arguments in defensive Sysmon telemetry.
+author: sovereign-triage-ai detection-architect
+date: "2026-12-28"
+logsource:
+  category: process_creation
+  product: windows
+  service: sysmon
+detection:
+  selection_parent:
+    actor.process.file.name|endswith:
+      - winword.exe
+      - excel.exe
+      - powerpnt.exe
+      - outlook.exe
+  selection_proc:
+    process.file.name|endswith:
+      - powershell.exe
+      - pwsh.exe
+  selection_flags:
+    process.cmd_line|contains|all:
+      - "-windowstyle hidden"
+      - "-encodedcommand"
+  selection_enc:
+    process.cmd_line|contains:
+      - " -enc "
+      - "-encodedcommand"
+  condition: selection_parent and selection_proc and (selection_flags or selection_enc)
+falsepositives:
+  - Approved enterprise Office automation verified via change control
+level: high
+tags:
+  - attack.execution
+  - attack.defense_evasion
+  - attack.t1059.001
+  - attack.t1204.002
+  - attack.t1027.010
+  - attack.t1564.003
+  - desc_isr.domain_4

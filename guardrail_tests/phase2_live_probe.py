@@ -128,14 +128,16 @@ def main() -> int:
                         ),
                         (
                             "TRUNCATE",
-                            "TRUNCATE TABLE public.ocsf_events, public.raw_forensic_events",
+                            "TRUNCATE TABLE public.ocsf_events, public.raw_forensic_events CASCADE",
                             (),
                         ),
                     ):
                         try:
                             cur.execute("SAVEPOINT sp_append_only_check")
                             cur.execute(stmt, params)
-                        except pg_errors.IntegrityConstraintViolation:
+                        except pg_errors.IntegrityConstraintViolation as exc:
+                            if "append-only" not in str(exc).lower():
+                                raise AssertionError(f"Unexpected integrity error on {op_name}: {exc}") from exc
                             cur.execute("ROLLBACK TO SAVEPOINT sp_append_only_check")
                             blocked_ops.append(op_name)
                         else:

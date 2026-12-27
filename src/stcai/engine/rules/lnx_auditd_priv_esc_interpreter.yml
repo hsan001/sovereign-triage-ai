@@ -1,0 +1,37 @@
+title: Linux Auditd Elevated Inline Script Interpreter Execution
+id: 3f7d9d1c-8c1b-4c5a-9b2e-1a0f5c4e2b04
+status: test
+description: Detects inline script interpreter execution running under elevated effective privileges from a non-root real or audit UID.
+author: sovereign-triage-ai detection-architect
+date: "2026-12-28"
+logsource:
+  category: process_creation
+  product: linux
+  service: auditd
+detection:
+  selection_interp:
+    process.file.name|endswith:
+      - python3
+      - python
+      - perl
+      - ruby
+    process.cmd_line|contains:
+      - " -c "
+      - " -e "
+  selection_elev_user:
+    actor.user.name: root
+  filter_uid_zero:
+    actor.user.uid: "0"
+  selection_elev_sev:
+    severity_id: 4
+  condition: selection_interp and ((selection_elev_user and not filter_uid_zero) or selection_elev_sev)
+falsepositives:
+  - Authorized sudo maintenance scripts using inline Python or Perl one-liners
+level: high
+tags:
+  - attack.privilege_escalation
+  - attack.defense_evasion
+  - attack.execution
+  - attack.t1548.001
+  - attack.t1059.006
+  - desc_isr.domain_4
